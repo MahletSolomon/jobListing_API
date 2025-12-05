@@ -1,22 +1,41 @@
 import { notFound } from "next/navigation";
-import { JOB_DATA } from "@/data/jobs";
 import JobDetail from "@/components/jobDetail";
+import { Opportunity } from "@/types/type";
+import { normalizeOpportunity } from "@/utils/normalizeOpportunity";
+
+const API_BASE_URL = "https://akil-backend.onrender.com";
 
 interface JobDetailPageProps {
   params: { slug: string };
 }
 
-export const createSlug = (title: string): string => {
-    return title.toLowerCase().replace(/\s+/g, "-");
-};
+async function getOpportunityById(id: string): Promise<Opportunity | null> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/opportunities/${id}`, {
+      next: { revalidate: 60 },
+    });
+
+    if (response.status === 404) {
+      return null;
+    }
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch opportunity: ${response.status}`);
+    }
+
+    const payload = await response.json();
+    return normalizeOpportunity(payload);
+  } catch (error) {
+    console.error("Error fetching single opportunity:", error);
+    return null;
+  }
+}
 
 export default async function JobDetailPage({ params }: JobDetailPageProps) {
-    const {slug} = await params;
-    console.log("Params:", slug);
-    console.log("JOB_DATA Titles:", createSlug(JOB_DATA[0].title), createSlug(JOB_DATA[1].title));
-  const job = JOB_DATA.find(
-    (p) => createSlug(p.title) === slug 
-  );
+  const { slug } = await params;
+    const job = await getOpportunityById(slug);
+    console.log("Fetched job:", job);
+
 
   if (!job) {
     notFound();
@@ -24,19 +43,10 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
 
   return (
     <main className="min-h-screen bg-slate-50 font-sans p-4 md:p-8">
-           {" "}
       <div className="max-w-5xl mx-auto">
-               {" "}
         <h1 className="text-3xl font-bold text-slate-900 mb-6">{job.title}</h1>
-                <JobDetail job={job} />     {" "}
+        <JobDetail job={job} />
       </div>
-         {" "}
     </main>
   );
-}
-
-export async function generateStaticParams() {
-  return JOB_DATA.map((job) => ({
-    slug: job.title.toLowerCase().replace(/\s+/g, "-"),
-  }));
 }

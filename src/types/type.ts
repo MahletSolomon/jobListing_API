@@ -1,33 +1,42 @@
-export interface IdealCandidate {
-  age: string;
-  gender: string;
-  traits: string[];
+export interface PaymentOption {
+  currency: string;
+  paymentType: string;
 }
 
-export interface JobAbout {
-  posted_on: string;
-  deadline: string;
-  location: string;
-  start_date: string;
-  end_date: string;
-  categories: string[];
-  required_skills: string[];
-}
-
-type ImageSource = string | { src: string; height: number; width: number; blurDataURL?: string; };
-
-export interface JobPosting {
+export interface Opportunity {
+  id: string;
   title: string;
   description: string;
   responsibilities: string[];
-  ideal_candidate: IdealCandidate;
-  when_where: string;
-  about: JobAbout;
-  company: string;
-  image: ImageSource;
-  display_tags: string[]; 
+  requirements: string[];
+  idealCandidate: string[];
+  categories: string[];
+  opType: string;
+  status: string;
+  startDate: string;
+  endDate: string;
+  deadline: string;
+  datePosted: string;
+  location: string[];
+  requiredSkills: string[];
+  whenAndWhere: string;
+  createdBy: string;
+  orgID: string;
+  orgName: string;
+  logoUrl: string;
+  applicantsCount: number;
+  viewsCount: number;
+  isBookmarked: boolean;
+  isRolling: boolean;
+  orgPrimaryPhone: string;
+  orgEmail: string;
+  perksAndBenefits: string[];
+  questions: string[] | null;
+  isPaid: boolean;
+  averageRating: number;
+  totalReviews: number;
+  engagementType: string;
+  paymentOption: PaymentOption;
 }
 
-export interface JobDataRoot {
-    job_postings: JobPosting[];
-}
+export type JobPosting = Opportunity;

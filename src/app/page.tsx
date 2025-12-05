@@ -1,47 +1,75 @@
 import React from "react";
-import { JOB_DATA } from "@/data/jobs";
 import JobCard from "@/components/jobCard";
+import { Opportunity } from "@/types/type";
+import { normalizeOpportunity } from "@/utils/normalizeOpportunity";
 
-export default function JobListPage() {
+const API_BASE_URL = "https://akil-backend.onrender.com";
+
+const extractOpportunities = (payload: any): any[] => {
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+
+  if (Array.isArray(payload?.data)) {
+    return payload.data;
+  }
+
+  if (Array.isArray(payload?.data?.data)) {
+    return payload.data.data;
+  }
+
+  if (Array.isArray(payload?.results)) {
+    return payload.results;
+  }
+
+  return [];
+};
+
+async function getOpportunities(): Promise<Opportunity[]> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/opportunities/search`, {
+      next: { revalidate: 60 },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch data: ${response.status}`);
+    }
+    const payload = await response.json();
+    const rawList = extractOpportunities(payload);
+    return rawList.map((entry: any) => normalizeOpportunity(entry));
+  } catch (error) {
+    console.error("Error fetching opportunities:", error);
+    return [];
+  }
+}
+
+export default async function JobListPage() {
+  const opportunities = await getOpportunities();
+
+  if (opportunities.length === 0) {
+    return (
+      <main className="min-h-screen bg-slate-50 font-sans p-4 md:p-8">
+        <div className="max-w-5xl mx-auto py-20 text-center text-gray-500">
+          <h2 className="text-xl font-semibold">
+            No job opportunities found or API failed to respond.
+          </h2>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-slate-50 font-sans p-4 md:p-8">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-8 flex justify-between items-center border-b border-gray-200 pb-4">
-          <div>
-            <h1 className="text-4xl font-extrabold text-slate-900 tracking-tight">
-              Opportunities
-            </h1>
-            <p className="text-slate-500 mt-2 font-medium">
-              Showing {JOB_DATA.length} results
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 text-slate-500 text-sm">
-            <span>Sort by:</span>
-            <span className="font-semibold text-slate-800 cursor-pointer flex items-center hover:text-blue-600 transition-colors">
-              Most relevant
-              <svg
-                className="w-4 h-4 ml-1 text-slate-700"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M19 9l-7 7-7-7"
-                ></path>
-              </svg>
-            </span>
-          </div>
-        </div>
+      <div className="max-w-5xl mx-auto">
+        <h1 className="text-3xl font-bold text-slate-900 mb-8">
+          Featured Opportunities
+        </h1>
 
         <div className="space-y-6">
-          {JOB_DATA.map((job, index) => (
+          {opportunities.map((opportunity) => (
             <JobCard
-              key={index}
-              job={job}
+              key={opportunity.id}
+              job={opportunity}
               isSelected={false}
             />
           ))}
